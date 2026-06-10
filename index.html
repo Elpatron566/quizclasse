@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a1a2e">
+<title>QuizClasse – Générateur de Quiz</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="app">
+
+<!-- menu principale -->
+<div id="screen-home" class="screen active">
+  <div class="home-hero">
+    <div class="logo">📚</div>
+    <h2>QuizClasse</h2>
+    <p>Créez des exercices interactifs<br>accessibles sans internet</p>
+  </div>
+  <div class="home-content">
+    <!-- Badge de mode : cliquable pour se connecter/déconnecter -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="section-label" style="margin-bottom:0">Mes quiz</div>
+      <button class="mode-badge eleve" id="mode-badge" onclick="openModeModal()">🎓 Élève</button>
+    </div>
+
+    <div id="quiz-list"></div>
+    <div id="no-quiz" class="hidden" style="text-align:center;padding:40px 0;color:var(--muted)">
+      <div style="font-size:48px;margin-bottom:12px">🎓</div>
+      <p style="font-weight:700;font-family:'Nunito',sans-serif;font-size:16px">Aucun quiz pour l'instant</p>
+      <p style="font-size:14px;margin-top:4px">Connectez-vous en mode professeur pour créer un quiz</p>
+    </div>
+    <div id="bottom-space" class="bottom-space" style="display:none"></div>
+  </div>
+  <!-- Bouton créer : masqué en mode élève, visible en mode prof -->
+  <button class="fab" id="fab-home" onclick="showScreen('screen-new-quiz')" style="display:none">
+    <span style="font-size:22px">+</span> Créer un quiz
+  </button>
+</div>
+
+<!-- nouveau question -->
+<div id="screen-new-quiz" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-home')">‹</button>
+    <h1>Nouveau quiz</h1>
+  </div>
+  <div class="form-body">
+    <div class="field">
+      <label>Titre du quiz *</label>
+      <input type="text" id="quiz-title" placeholder="Ex: Fractions – primaire" maxlength="60">
+    </div>
+    <div class="field">
+      <label>Matière</label>
+      <select id="quiz-subject">
+        <option value="📐 Maths">📐 Maths</option>
+        <option value="📖 Français">📖 Français</option>
+        <option value="🌍 Histoire-Géo">🌍 Histoire-Géo</option>
+        <option value="🔬 Sciences">🔬 Sciences</option>
+        <option value="🎨 Arts">🎨 Arts</option>
+        <option value="🌱 SVT">🌱 SVT</option>
+        <option value="💻 Technologie">💻 Technologie</option>
+        <option value="📚 Autre">📚 Autre</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Classe / Niveau</label>
+      <input type="text" id="quiz-level" placeholder="Ex: 1 ère, primaire, 6ème..." maxlength="30">
+    </div>
+    <div class="field">
+      <label>Description (optionnel)</label>
+      <textarea id="quiz-desc" placeholder="Consignes ou thème abordé..."></textarea>
+    </div>
+    <div style="height:20px"></div>
+    <div style="background:var(--accent-light);border-radius:var(--radius-sm);padding:14px;margin-bottom:20px">
+      <p style="font-size:13px;font-weight:700;color:#92400e;font-family:'Nunito',sans-serif">💾 Fonctionne hors-ligne</p>
+      <p style="font-size:13px;color:#b45309;margin-top:4px;line-height:1.4">Tous les quiz sont sauvegardés sur cet appareil. Les élèves peuvent jouer sans connexion internet.</p>
+    </div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-outline" onclick="showScreen('screen-home')">Annuler</button>
+    <button class="btn-fill" onclick="goToQuestions()">Continuer →</button>
+  </div>
+</div>
+
+<!-- liste des qestions -->
+<div id="screen-questions" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-new-quiz')">‹</button>
+    <h1 id="questions-screen-title">Questions</h1>
+    <button class="icon-btn" id="btn-save-quiz" onclick="saveQuiz()">💾</button>
+  </div>
+  <div class="form-body" style="padding-bottom:90px">
+    <div class="section-label">Questions ajoutées</div>
+    <div id="questions-list"></div>
+    <div id="no-questions" style="text-align:center;padding:30px 0;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:8px">✏️</div>
+      <p style="font-size:15px;font-weight:700;font-family:'Nunito',sans-serif">Aucune question</p>
+      <p style="font-size:13px;margin-top:4px">Ajoutez votre première question</p>
+    </div>
+  </div>
+  <button class="fab" onclick="openAddQuestion()">+ Ajouter une question</button>
+</div>
+
+<!-- configuration des questions -->
+<div id="screen-add-question" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-questions')">‹</button>
+    <h1 id="add-q-title">Nouvelle question</h1>
+  </div>
+  <div class="form-body" style="padding-bottom:90px">
+    <div class="field">
+      <label>Type de question</label>
+      <div class="type-grid" id="type-grid">
+        <div class="type-btn selected" data-type="qcm" onclick="selectType('qcm',this)">
+          <div class="type-icon">🔘</div>
+          <div class="type-name">QCM</div>
+        </div>
+        <div class="type-btn" data-type="vrai-faux" onclick="selectType('vrai-faux',this)">
+          <div class="type-icon">✅</div>
+          <div class="type-name">Vrai / Faux</div>
+        </div>
+        <div class="type-btn" data-type="ouverte" onclick="selectType('ouverte',this)">
+          <div class="type-icon">✍️</div>
+          <div class="type-name">Réponse libre</div>
+        </div>
+        <div class="type-btn" data-type="completude" onclick="selectType('completude',this)">
+          <div class="type-icon">🔤</div>
+          <div class="type-name">Compléter</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Question *</label>
+      <textarea id="q-text" placeholder="Écrivez votre question ici..."></textarea>
+    </div>
+
+    <!-- QCM options -->
+    <div id="qcm-section" class="field">
+      <label>Choix de réponses <span style="font-weight:400;color:var(--muted)">(appuyez sur ● pour marquer la bonne réponse)</span></label>
+      <div class="options-list" id="options-list"></div>
+      <button class="add-option-btn" onclick="addOption()">+ Ajouter un choix</button>
+    </div>
+
+    <!-- Vrai/Faux -->
+    <div id="vf-section" class="field hidden">
+      <label>Bonne réponse</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="type-btn" id="vf-vrai" onclick="selectVF('vrai')" style="padding:12px">
+          <div class="type-icon">✅</div>
+          <div class="type-name">Vrai</div>
+        </div>
+        <div class="type-btn" id="vf-faux" onclick="selectVF('faux')" style="padding:12px">
+          <div class="type-icon">❌</div>
+          <div class="type-name">Faux</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Réponse libre / compléter -->
+    <div id="open-section" class="field hidden">
+      <label>Réponse attendue (pour correction)</label>
+      <input type="text" id="q-answer" placeholder="La réponse correcte...">
+      <div class="hint-text">Cette réponse sera affichée lors de la correction.</div>
+    </div>
+
+    <div class="field">
+      <label>Explication (optionnel)</label>
+      <textarea id="q-explanation" placeholder="Explication affichée après la réponse..." style="min-height:60px"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Points</label>
+      <select id="q-points">
+        <option value="1">1 point</option>
+        <option value="2">2 points</option>
+        <option value="3">3 points</option>
+        <option value="5">5 points</option>
+      </select>
+    </div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-outline" onclick="showScreen('screen-questions')">Annuler</button>
+    <button class="btn-fill" id="save-question-btn" onclick="saveQuestion()">Ajouter ✓</button>
+  </div>
+</div>
+
+<!-- QUIZ DETAIL  -->
+<div id="screen-quiz-detail" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-home')">‹</button>
+    <h1 id="detail-title">Quiz</h1>
+    <!-- Bouton ⋯ masqué pour les élèves -->
+    <button class="icon-btn" id="btn-quiz-menu" onclick="openQuizMenu()" style="display:none">⋯</button>
+  </div>
+  <div style="background:var(--primary);color:#fff;padding:16px 20px 24px">
+    <div id="detail-subject" style="font-size:13px;opacity:.8;margin-bottom:4px"></div>
+    <div id="detail-desc" style="font-size:14px;line-height:1.5;opacity:.9"></div>
+    <div class="stat-row" style="margin-top:16px;margin-bottom:0">
+      <div class="stat-box" style="background:rgba(255,255,255,.15);border-radius:var(--radius-sm)">
+        <div class="s-num" style="color:#fff" id="detail-q-count">0</div>
+        <div class="s-lbl" style="color:rgba(255,255,255,.7)">Questions</div>
+      </div>
+      <div class="stat-box" style="background:rgba(255,255,255,.15);border-radius:var(--radius-sm)">
+        <div class="s-num" style="color:#fff" id="detail-pts">0</div>
+        <div class="s-lbl" style="color:rgba(255,255,255,.7)">Points</div>
+      </div>
+      <div class="stat-box" style="background:rgba(255,255,255,.15);border-radius:var(--radius-sm)">
+        <div class="s-num" style="color:#fff" id="detail-plays">0</div>
+        <div class="s-lbl" style="color:rgba(255,255,255,.7)">Tentatives</div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:20px;flex:1">
+    <div class="section-label">Aperçu des questions</div>
+    <div id="detail-questions-list"></div>
+  </div>
+  <div class="action-bar">
+    <!-- Bouton Modifier : masqué pour les élèves -->
+    <button class="btn-outline" id="btn-edit-quiz" onclick="editCurrentQuiz()" style="display:none">✏️ Modifier</button>
+    <button class="btn-fill btn-accent" onclick="startQuiz()">▶ Jouer</button>
+  </div>
+</div>
+
+<!-- pour jouer -->
+<div id="screen-play" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="confirmQuitPlay()">‹</button>
+    <h1 id="play-title">Quiz</h1>
+  </div>
+  <div class="play-progress">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progress-text">0 / 0</div>
+  </div>
+  <div class="play-body" id="play-body"></div>
+  <div class="action-bar" id="play-action-bar">
+    <button class="btn-fill" id="play-next-btn" onclick="handlePlayNext()" style="display:none">Suivant →</button>
+  </div>
+</div>
+
+<!-- resultat -->
+<div id="screen-results" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('screen-home')">‹</button>
+    <h1>Résultats</h1>
+  </div>
+  <div class="results-hero">
+    <div id="results-medal" class="medal">🏅</div>
+    <div class="score-circle">
+      <span class="score-num" id="res-score">0</span>
+      <span class="score-den" id="res-total">/0 pts</span>
+    </div>
+    <h2 id="res-title">Mashallah my g </h2>
+    <p id="res-subtitle">Score sur 100</p>
+  </div>
+  <div class="results-body">
+    <div class="section-label">Détail des réponses</div>
+    <div id="results-list"></div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-outline" onclick="showScreen('screen-home')">Accueil</button>
+    <button class="btn-fill btn-accent" onclick="replayQuiz()">Rejouer</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<!-- connection en tant que prof -->
+<div id="modal-login" class="modal-backdrop hidden" onclick="closeModal('modal-login')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3>🔐 Espace professeur</h3>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5">
+      Entrez le code d'accès pour créer et gérer les quiz.
+    </p>
+    <div class="code-field">
+      <input type="password" id="code-input" maxlength="10"
+        placeholder="••••"
+        onkeydown="if(event.key==='Enter')submitLogin()">
+    </div>
+    <p class="code-error" id="code-error">Code incorrect. Réessayez.</p>
+    <div class="modal-btns">
+      <button class="modal-btn primary" onclick="submitLogin()">Accéder au mode prof</button>
+      <button class="modal-btn ghost" onclick="closeModal('modal-login')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- deconnection des profs -->
+<div id="modal-logout" class="modal-backdrop hidden" onclick="closeModal('modal-logout')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3>👩‍🏫 Mode professeur actif</h3>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.5">
+      Vous êtes connecté en tant que professeur. Souhaitez-vous repasser en mode élève ?
+    </p>
+    <div class="modal-btns">
+      <button class="modal-btn danger" onclick="logout()">Passer en mode élève</button>
+      <button class="modal-btn ghost" onclick="closeModal('modal-logout')">Rester en mode prof</button>
+    </div>
+  </div>
+</div>
+
+<!-- pour prof -->
+<div id="modal-quiz-menu" class="modal-backdrop hidden" onclick="closeModal('modal-quiz-menu')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3>Options du quiz</h3>
+    <div class="modal-btns">
+      <button class="modal-btn primary" onclick="editCurrentQuiz();closeModal('modal-quiz-menu')">✏️ Modifier le quiz</button>
+      <button class="modal-btn primary" onclick="exportQuiz();closeModal('modal-quiz-menu')">📤 Exporter (fichier)</button>
+      <button class="modal-btn ghost" onclick="importQuizTrigger()">📥 Importer un quiz</button>
+      <button class="modal-btn danger" onclick="deleteCurrentQuiz()">🗑️ Supprimer</button>
+    </div>
+    <button class="modal-btn ghost" style="margin-top:8px" onclick="closeModal('modal-quiz-menu')">Annuler</button>
+  </div>
+</div>
+
+
+<div id="modal-confirm-quit" class="modal-backdrop hidden" onclick="closeModal('modal-confirm-quit')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3>Quitter la partie ?</h3>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px">Votre progression sera perdue.</p>
+    <div class="modal-btns">
+      <button class="modal-btn danger" onclick="quitPlay()">Quitter</button>
+      <button class="modal-btn ghost" onclick="closeModal('modal-confirm-quit')">Continuer à jouer</button>
+    </div>
+  </div>
+</div>
+
+
+<input type="file" id="import-file-input" accept=".json" style="display:none" onchange="importQuizFromFile(event)">
+
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
